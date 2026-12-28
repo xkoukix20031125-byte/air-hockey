@@ -1,8 +1,8 @@
 
 // ==========================================
 // AIR HOCKEY
-// ARCADE GAME Ver.1.0
-// CPU BATTLE + 2 PLAYERS
+// ARCADE GAME Ver.1.1
+// SMART CPU + 2 PLAYERS
 // ==========================================
 
 (() => {
@@ -330,8 +330,6 @@
     startButton.textContent = "PLAY AGAIN";
 
     statusElement.textContent = "FINISHED";
-
-    draw();
   }
 
   // ------------------------------
@@ -372,7 +370,6 @@
     canvas.setPointerCapture(event.pointerId);
 
     const pos = getPosition(event);
-
     pointers.set(event.pointerId, pos);
 
     if (mode === "two" && pos.y < H / 2) {
@@ -402,42 +399,78 @@
   canvas.addEventListener("pointercancel", releasePointer);
 
   // ------------------------------
-  // CPU AI
+  // CPU AI Ver.2
+  // SMART MOVEMENT
   // ------------------------------
 
   function updateCPU(dt) {
     if (mode !== "cpu") return;
 
-    let targetX = puck.x;
-    let targetY = puck.y - 65;
+    const centerX = W / 2;
+    const homeY = 85;
 
-    // CPU stays in its own half.
-    targetY = Math.min(
-      H / 2 - MALLET_RADIUS - 10,
-      Math.max(MALLET_RADIUS + 10, targetY)
+    let targetX = centerX;
+    let targetY = homeY;
+
+    // Predict puck position.
+    const predictionTime = 0.28;
+
+    let predictedX =
+      puck.x + puck.vx * predictionTime;
+
+    let predictedY =
+      puck.y + puck.vy * predictionTime;
+
+    // Prevent edge chasing.
+    predictedX = Math.max(
+      65,
+      Math.min(W - 65, predictedX)
     );
 
-    targetX = Math.max(
-      MALLET_RADIUS,
-      Math.min(W - MALLET_RADIUS, targetX)
+    predictedY = Math.max(
+      35,
+      Math.min(H - 35, predictedY)
     );
 
-    // Return to center when puck is far away.
-    if (puck.y > H * 0.65) {
-      targetX = W / 2;
-      targetY = 85;
+    // Chase puck when it approaches.
+    if (puck.y < H * 0.68) {
+      targetX = predictedX;
+      targetY = predictedY - 55;
     }
 
-    const speed = 430;
+    // Return toward center when puck is far away.
+    if (puck.y > H * 0.68) {
+      targetX = centerX + (puck.x - centerX) * 0.25;
+      targetY = homeY;
+    }
+
+    // Keep CPU inside its half.
+    targetX = Math.max(
+      65,
+      Math.min(W - 65, targetX)
+    );
+
+    targetY = Math.max(
+      45,
+      Math.min(H / 2 - MALLET_RADIUS - 15, targetY)
+    );
+
+    // Smooth movement.
+    const speed = 390;
+
     const dx = targetX - player2.x;
     const dy = targetY - player2.y;
+
     const distance = Math.hypot(dx, dy);
 
     if (distance > 1) {
-      const move = Math.min(speed * dt, distance);
+      const move = Math.min(
+        speed * dt,
+        distance
+      );
 
-      player2.x += dx / distance * move;
-      player2.y += dy / distance * move;
+      player2.x += (dx / distance) * move;
+      player2.y += (dy / distance) * move;
     }
 
     player2.tx = player2.x;
@@ -471,11 +504,9 @@
     const nx = dx / distance;
     const ny = dy / distance;
 
-    // Separate objects.
     puck.x = mallet.x + nx * minimum;
     puck.y = mallet.y + ny * minimum;
 
-    // Reflect puck velocity.
     const dot = puck.vx * nx + puck.vy * ny;
 
     if (dot < 0) {
@@ -483,11 +514,9 @@
       puck.vy -= 2 * dot * ny;
     }
 
-    // Add a little movement from the mallet.
     puck.vx += nx * 45;
     puck.vy += ny * 45;
 
-    // Maximum speed.
     const speed = Math.hypot(puck.vx, puck.vy);
     const maxSpeed = 850;
 
@@ -512,11 +541,9 @@
       return;
     }
 
-    // Move puck.
     puck.x += puck.vx * dt;
     puck.y += puck.vy * dt;
 
-    // Friction.
     puck.vx *= Math.pow(0.999, dt * 60);
     puck.vy *= Math.pow(0.999, dt * 60);
 
@@ -559,7 +586,6 @@
       }
     }
 
-    // Collisions.
     collideMallet(player1);
     collideMallet(player2);
   }
@@ -569,8 +595,8 @@
   // ------------------------------
 
   function drawTable() {
-    // Table surface.
     const gradient = ctx.createLinearGradient(0, 0, W, H);
+
     gradient.addColorStop(0, "#087da8");
     gradient.addColorStop(0.5, "#075b85");
     gradient.addColorStop(1, "#06466d");
@@ -599,24 +625,11 @@
 
     // Goal areas.
     ctx.fillStyle = "#ff526c";
-
-    ctx.fillRect(
-      GOAL_LEFT,
-      0,
-      GOAL_WIDTH,
-      9
-    );
+    ctx.fillRect(GOAL_LEFT, 0, GOAL_WIDTH, 9);
 
     ctx.fillStyle = "#20caff";
+    ctx.fillRect(GOAL_LEFT, H - 9, GOAL_WIDTH, 9);
 
-    ctx.fillRect(
-      GOAL_LEFT,
-      H - 9,
-      GOAL_WIDTH,
-      9
-    );
-
-    // Goal glow.
     ctx.shadowBlur = 18;
     ctx.shadowColor = "#ffffff";
     ctx.strokeStyle = "#ffffff";
@@ -692,6 +705,7 @@
     gradient.addColorStop(1, "#15212c");
 
     ctx.fillStyle = gradient;
+
     ctx.beginPath();
     ctx.arc(puck.x, puck.y, puck.r, 0, Math.PI * 2);
     ctx.fill();
@@ -796,6 +810,6 @@
   resetObjects();
   draw();
 
-  console.log("AIR HOCKEY Ver.1.0 initialized!");
+  console.log("AIR HOCKEY Ver.1.1 initialized!");
 
 })();
