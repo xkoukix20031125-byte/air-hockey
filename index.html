@@ -1,0 +1,124 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AIR HOCKEY</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div id="app">
+
+    <header class="header">
+      <div class="logo">AIR <span>HOCKEY</span></div>
+      <div class="header-label">ARCADE GAME CENTER</div>
+    </header>
+
+    <main>
+
+      <!-- TITLE SCREEN -->
+      <section id="title-screen" class="screen active">
+
+        <div class="hero">
+          <div class="hero-small">WELCOME TO THE</div>
+          <h1>AIR HOCKEY</h1>
+          <p>THE ULTIMATE ARCADE EXPERIENCE</p>
+        </div>
+
+        <div class="menu">
+          <button id="cpu-button" class="menu-button">
+            <span>01</span>
+            <strong>VS CPU</strong>
+            <small>1 PLAYER</small>
+          </button>
+
+          <button id="two-button" class="menu-button">
+            <span>02</span>
+            <strong>2 PLAYERS</strong>
+            <small>LOCAL BATTLE</small>
+          </button>
+
+          <button id="ranking-button" class="menu-button">
+            <span>03</span>
+            <strong>RANKING</strong>
+            <small>HIGH SCORES</small>
+          </button>
+        </div>
+
+        <div class="records">
+          <div>YOUR BEST SCORE</div>
+          <strong id="best-score">0</strong>
+        </div>
+
+      </section>
+
+      <!-- GAME SCREEN -->
+      <section id="game-screen" class="screen">
+
+        <div class="game-top">
+          <button id="back-button">← BACK</button>
+          <div id="game-mode">VS CPU</div>
+        </div>
+
+        <div class="score-board">
+          <div class="player-score">
+            <small>PLAYER 1</small>
+            <strong id="score1">0</strong>
+          </div>
+
+          <div class="score-center">VS</div>
+
+          <div class="player-score">
+            <small id="player2-name">CPU</small>
+            <strong id="score2">0</strong>
+          </div>
+        </div>
+
+        <div id="game-container">
+          <canvas id="game-canvas"></canvas>
+          <div id="game-message">
+            <h2>READY?</h2>
+            <button id="start-button">START GAME</button>
+          </div>
+        </div>
+
+        <div class="game-info">
+          <span>FIRST TO 7 WINS</span>
+          <span id="game-status">WAITING</span>
+        </div>
+
+        <div class="controls-info">
+          <p>PLAYER 1 : MOUSE / TOUCH</p>
+          <p>PLAYER 2 : MOUSE / TOUCH (2 PLAYERS MODE)</p>
+        </div>
+
+      </section>
+
+      <!-- RANKING SCREEN -->
+      <section id="ranking-screen" class="screen">
+
+        <h2 class="section-title">HIGH SCORES</h2>
+
+        <div id="ranking-list">
+          <p>No records yet.</p>
+        </div>
+
+        <button id="ranking-back-button" class="back-menu">
+          BACK TO MENU
+        </button>
+
+      </section>
+
+    </main>
+
+    <footer>
+      AIR HOCKEY ARCADE © 2026
+    </footer>
+
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
