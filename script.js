@@ -1,8 +1,8 @@
 
 // ==========================================
 // AIR HOCKEY
-// ARCADE GAME Ver.1.1
-// SMART CPU + 2 PLAYERS
+// ARCADE GAME Ver.1.2
+// SMART INTERCEPT CPU + 2 PLAYERS
 // ==========================================
 
 (() => {
@@ -62,6 +62,10 @@
 
   let score1 = 0;
   let score2 = 0;
+
+  // CPU AI memory.
+  let cpuTargetX = W / 2;
+  let cpuTargetY = 85;
 
   // ------------------------------
   // GAME OBJECTS
@@ -226,6 +230,9 @@
     player2.y = 90;
     player2.tx = player2.x;
     player2.ty = player2.y;
+
+    cpuTargetX = W / 2;
+    cpuTargetY = 85;
   }
 
   function serve() {
@@ -295,6 +302,7 @@
 
     resetObjects();
     serveTimer = 0.8;
+
     statusElement.textContent = "GOAL!";
   }
 
@@ -337,17 +345,15 @@
   // ------------------------------
 
   function moveMallet(mallet, x, y) {
-    const half = H / 2;
-
     mallet.tx = Math.max(
       mallet.r,
       Math.min(W - mallet.r, x)
     );
 
     mallet.ty = Math.max(
-      mallet.r + (mallet === player2 ? 0 : half),
+      mallet.r + (mallet === player2 ? 0 : H / 2),
       Math.min(
-        H - mallet.r - (mallet === player1 ? 0 : half),
+        H - mallet.r - (mallet === player1 ? 0 : H / 2),
         y
       )
     );
@@ -370,6 +376,7 @@
     canvas.setPointerCapture(event.pointerId);
 
     const pos = getPosition(event);
+
     pointers.set(event.pointerId, pos);
 
     if (mode === "two" && pos.y < H / 2) {
@@ -399,8 +406,8 @@
   canvas.addEventListener("pointercancel", releasePointer);
 
   // ------------------------------
-  // CPU AI Ver.2
-  // SMART MOVEMENT
+  // CPU AI Ver.1.2
+  // SMART INTERCEPT AI
   // ------------------------------
 
   function updateCPU(dt) {
@@ -412,62 +419,77 @@
     let targetX = centerX;
     let targetY = homeY;
 
-    // Predict puck position.
-    const predictionTime = 0.28;
+    // Predict puck movement.
+    const predictionTime = 0.35;
 
-    let predictedX =
-      puck.x + puck.vx * predictionTime;
+    let predictedX = puck.x + puck.vx * predictionTime;
+    let predictedY = puck.y + puck.vy * predictionTime;
 
-    let predictedY =
-      puck.y + puck.vy * predictionTime;
+    // Simulate side wall bounces.
+    const left = PUCK_RADIUS;
+    const right = W - PUCK_RADIUS;
+    const width = right - left;
 
-    // Prevent edge chasing.
-    predictedX = Math.max(
-      65,
-      Math.min(W - 65, predictedX)
-    );
+    let relativeX = predictedX - left;
+    const period = width * 2;
 
-    predictedY = Math.max(
-      35,
-      Math.min(H - 35, predictedY)
-    );
+    relativeX = ((relativeX % period) + period) % period;
 
-    // Chase puck when it approaches.
-    if (puck.y < H * 0.68) {
-      targetX = predictedX;
-      targetY = predictedY - 55;
+    if (relativeX > width) {
+      relativeX = period - relativeX;
     }
 
-    // Return toward center when puck is far away.
-    if (puck.y > H * 0.68) {
-      targetX = centerX + (puck.x - centerX) * 0.25;
+    predictedX = left + relativeX;
+
+    // React when puck approaches CPU.
+    const approaching = puck.vy < -30;
+
+    if (approaching && puck.y < H * 0.75) {
+      targetX = predictedX;
+
+      targetY = Math.max(
+        75,
+        Math.min(
+          H / 2 - MALLET_RADIUS - 20,
+          predictedY - 50
+        )
+      );
+    } else {
+      // Defensive positioning.
+      targetX = centerX + (puck.x - centerX) * 0.18;
       targetY = homeY;
     }
 
-    // Keep CPU inside its half.
+    // Avoid extreme corners.
     targetX = Math.max(
-      65,
-      Math.min(W - 65, targetX)
+      90,
+      Math.min(W - 90, targetX)
     );
 
     targetY = Math.max(
-      45,
-      Math.min(H / 2 - MALLET_RADIUS - 15, targetY)
+      65,
+      Math.min(
+        H / 2 - MALLET_RADIUS - 15,
+        targetY
+      )
     );
 
-    // Smooth movement.
-    const speed = 390;
+    // Smooth target movement.
+    const targetSmooth = Math.min(1, dt * 4);
 
-    const dx = targetX - player2.x;
-    const dy = targetY - player2.y;
+    cpuTargetX += (targetX - cpuTargetX) * targetSmooth;
+    cpuTargetY += (targetY - cpuTargetY) * targetSmooth;
+
+    // Move toward target.
+    const dx = cpuTargetX - player2.x;
+    const dy = cpuTargetY - player2.y;
 
     const distance = Math.hypot(dx, dy);
 
+    const speed = 330;
+
     if (distance > 1) {
-      const move = Math.min(
-        speed * dt,
-        distance
-      );
+      const move = Math.min(speed * dt, distance);
 
       player2.x += (dx / distance) * move;
       player2.y += (dy / distance) * move;
@@ -604,12 +626,10 @@
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, W, H);
 
-    // Outer frame.
     ctx.strokeStyle = "#c3f2ff";
     ctx.lineWidth = 8;
     ctx.strokeRect(4, 4, W - 8, H - 8);
 
-    // Center line.
     ctx.strokeStyle = "#a5eaff";
     ctx.lineWidth = 3;
 
@@ -618,12 +638,10 @@
     ctx.lineTo(W - 8, H / 2);
     ctx.stroke();
 
-    // Center circle.
     ctx.beginPath();
     ctx.arc(W / 2, H / 2, 75, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Goal areas.
     ctx.fillStyle = "#ff526c";
     ctx.fillRect(GOAL_LEFT, 0, GOAL_WIDTH, 9);
 
@@ -640,7 +658,6 @@
 
     ctx.shadowBlur = 0;
 
-    // Player zones.
     ctx.fillStyle = "#ffffff12";
     ctx.fillRect(8, 8, W - 16, H / 2 - 8);
     ctx.fillRect(8, H / 2, W - 16, H / 2 - 8);
@@ -794,6 +811,7 @@
         points.style.color = "#ffcf55";
 
         row.append(rank, name, points);
+
         rankingList.appendChild(row);
       });
     }
@@ -810,6 +828,6 @@
   resetObjects();
   draw();
 
-  console.log("AIR HOCKEY Ver.1.1 initialized!");
+  console.log("AIR HOCKEY Ver.1.2 initialized!");
 
 })();
